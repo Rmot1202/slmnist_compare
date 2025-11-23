@@ -1,0 +1,52 @@
+# ========== SL-MNIST Model Comparison (HOG+SVM vs CNN) ==========
+# Assumes this folder structure:
+#   2025 Project AI and Data/
+#     ├─ sign_mnist_train.csv
+#     ├─ sign_mnist_test.csv
+#     └─ slmnist_compare/    (this folder)
+
+# -------- 1) Create & activate virtual env --------
+# macOS / Linux:
+python3 -m venv .venv-compare
+source .venv-compare/bin/activate
+
+# Windows (PowerShell):
+# py -3 -m venv .venv-compare
+# .\.venv-compare\Scripts\Activate.ps1
+
+# -------- 2) Install requirements --------
+pip install --upgrade pip
+pip install -r requirements.txt
+
+# -------- 3) Run classical pipeline: HOG + SVM --------
+python classical_hog_svm.py \
+  --train_csv ../sign_mnist_train.csv \
+  --test_csv  ../sign_mnist_test.csv \
+  --out_npz   hog_svm_results.npz
+
+# This produces cross-validated metrics and a held-out test score packed into hog_svm_results.npz
+
+# -------- 4) Run CNN pipeline --------
+python cnn_keras.py \
+  --train_csv ../sign_mnist_train.csv \
+  --test_csv  ../sign_mnist_test.csv \
+  --out_model cnn_asl.keras \
+  --out_npz   cnn_results.npz
+
+# This trains a CNN (with CV summary), saves the model and metrics.
+
+# -------- 5) Compare & plot --------
+python report_metrics.py \
+  --hog_npz hog_svm_results.npz \
+  --cnn_npz cnn_results.npz
+
+# This prints side-by-side metrics and writes 'hog_svm_confusion_matrix.png'.
+
+# -------- Troubleshooting --------
+# • If OpenCV (cv2) fails to install on macOS with Apple Silicon:
+#     pip install --upgrade pip setuptools wheel
+#     pip install opencv-python
+# • If Matplotlib backend errors appear on headless systems:
+#     set MPLBACKEND=Agg  (Windows)
+#     export MPLBACKEND=Agg (macOS/Linux)
+# • If TensorFlow is heavy for your machine, you can still run the HOG+SVM part only.
